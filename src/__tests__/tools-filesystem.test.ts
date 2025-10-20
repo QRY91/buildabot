@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import { readFileTool, writeFileTool, listDirectoryTool } from '../tools/filesystem';
+import type { ToolContext } from '../tools/base';
 
 const TEST_DIR = path.join(__dirname, '../../test-temp');
+const testContext: ToolContext = { workingDirectory: TEST_DIR };
 
 describe('Filesystem Tools', () => {
   beforeEach(async () => {
@@ -21,12 +23,12 @@ describe('Filesystem Tools', () => {
       const testFile = path.join(TEST_DIR, 'test.txt');
       await fs.writeFile(testFile, 'Hello, World!', 'utf-8');
 
-      const result = await readFileTool.execute({ path: testFile });
+      const result = await readFileTool.execute({ path: 'test.txt' }, testContext);
       expect(result).toBe('Hello, World!');
     });
 
     it('should return error for non-existent file', async () => {
-      const result = await readFileTool.execute({ path: path.join(TEST_DIR, 'nonexistent.txt') });
+      const result = await readFileTool.execute({ path: 'nonexistent.txt' }, testContext);
       expect(result).toContain('Error reading file');
       expect(result).toContain('ENOENT');
     });
@@ -42,9 +44,9 @@ describe('Filesystem Tools', () => {
       const testFile = path.join(TEST_DIR, 'write-test.txt');
 
       const result = await writeFileTool.execute({
-        path: testFile,
+        path: 'write-test.txt',
         content: 'Test content',
-      });
+      }, testContext);
 
       expect(result).toContain('Successfully wrote');
 
@@ -57,21 +59,22 @@ describe('Filesystem Tools', () => {
       await fs.writeFile(testFile, 'Original', 'utf-8');
 
       await writeFileTool.execute({
-        path: testFile,
+        path: 'overwrite.txt',
         content: 'Updated',
-      });
+      }, testContext);
 
       const content = await fs.readFile(testFile, 'utf-8');
       expect(content).toBe('Updated');
     });
 
-    it('should return error for invalid path', async () => {
+    it('should return error for path traversal attempt', async () => {
       const result = await writeFileTool.execute({
-        path: '/invalid/path/that/does/not/exist/file.txt',
+        path: '../../../etc/passwd',
         content: 'test',
-      });
+      }, testContext);
 
       expect(result).toContain('Error writing file');
+      expect(result).toContain('Security violation');
     });
 
     it('should have correct tool definition', () => {
@@ -88,7 +91,7 @@ describe('Filesystem Tools', () => {
       await fs.writeFile(path.join(TEST_DIR, 'file2.txt'), 'content', 'utf-8');
       await fs.mkdir(path.join(TEST_DIR, 'subdir'));
 
-      const result = await listDirectoryTool.execute({ path: TEST_DIR });
+      const result = await listDirectoryTool.execute({ path: '.' }, testContext);
 
       expect(result).toContain('[FILE] file1.txt');
       expect(result).toContain('[FILE] file2.txt');
@@ -97,8 +100,8 @@ describe('Filesystem Tools', () => {
 
     it('should return error for non-existent directory', async () => {
       const result = await listDirectoryTool.execute({
-        path: path.join(TEST_DIR, 'nonexistent')
-      });
+        path: 'nonexistent'
+      }, testContext);
 
       expect(result).toContain('Error listing directory');
       expect(result).toContain('ENOENT');
@@ -108,7 +111,7 @@ describe('Filesystem Tools', () => {
       const emptyDir = path.join(TEST_DIR, 'empty');
       await fs.mkdir(emptyDir);
 
-      const result = await listDirectoryTool.execute({ path: emptyDir });
+      const result = await listDirectoryTool.execute({ path: 'empty' }, testContext);
       expect(result).toBe('');
     });
 

@@ -160,7 +160,7 @@ describe('OllamaProvider', () => {
       expect(response.message.content).toBe('This is just regular text, not a tool call');
     });
 
-    it('should convert tool messages to user messages', async () => {
+    it('should preserve tool messages as tool role', async () => {
       const mockResponse = {
         model: 'test-model',
         created_at: '2024-01-01T00:00:00Z',
@@ -170,11 +170,11 @@ describe('OllamaProvider', () => {
 
       mock.onPost('http://localhost:11434/api/chat').reply((config) => {
         const data = JSON.parse(config.data);
-        // The tool message should be converted to user message
+        // The tool message should be kept as tool role
         const toolMsg = data.messages.find((m: any) =>
           m.content.includes('Tool result')
         );
-        expect(toolMsg?.role).toBe('user');
+        expect(toolMsg?.role).toBe('tool');
         return [200, mockResponse];
       });
 

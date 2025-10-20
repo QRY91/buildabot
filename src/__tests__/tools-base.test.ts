@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ToolRegistry } from '../tools/base';
-import type { Tool, ToolCall } from '../types';
+import type { Tool, ToolCall, ToolContext } from '../types';
+import * as path from 'path';
 
 describe('ToolRegistry', () => {
   let registry: ToolRegistry;
+  const testContext: ToolContext = {
+    workingDirectory: path.join(__dirname, '../../test-temp')
+  };
 
   beforeEach(() => {
     registry = new ToolRegistry();
@@ -156,7 +160,7 @@ describe('ToolRegistry', () => {
         },
       };
 
-      const result = await registry.execute(toolCall);
+      const result = await registry.execute(toolCall, testContext);
       expect(result).toBe('Hello, Alice!');
     });
 
@@ -170,7 +174,7 @@ describe('ToolRegistry', () => {
         },
       };
 
-      await expect(registry.execute(toolCall)).rejects.toThrow(
+      await expect(registry.execute(toolCall, testContext)).rejects.toThrow(
         'Tool not found: non_existent'
       );
     });
@@ -201,7 +205,7 @@ describe('ToolRegistry', () => {
         },
       };
 
-      const result = await registry.execute(toolCall);
+      const result = await registry.execute(toolCall, testContext);
       expect(result).toContain('Error executing tool');
       expect(result).toContain('Tool failed!');
     });
@@ -230,7 +234,7 @@ describe('ToolRegistry', () => {
         },
       };
 
-      const result = await registry.execute(toolCall);
+      const result = await registry.execute(toolCall, testContext);
       expect(result).toContain('Error executing tool');
     });
   });

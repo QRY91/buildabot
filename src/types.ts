@@ -70,6 +70,11 @@ interface ProviderConfig {
   temperature?: number;
 }
 
+// Tool execution context
+export interface ToolContext {
+  workingDirectory: string;
+}
+
 export type {
   BaseMessage,
   UserMessage,
@@ -78,6 +83,7 @@ export type {
   Message,
   ToolCall,
   ToolDefinition,
+  ToolContext,
   ChatRequest,
   ChatResponse,
   ProviderConfig,
